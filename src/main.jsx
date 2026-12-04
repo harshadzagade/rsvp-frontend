@@ -14,6 +14,7 @@ import { ThankYouPage, PaymentFailedPage } from './pages/ThankYouAndFailurePages
 import IMMLandingPage from './pages/landing/IMMLandingPage';
 import ConferenceLandingPage from './pages/landing/ConferenceLandingPage';
 import SFXLandingPage from './pages/landing/SFXLandingPage';
+import SFXOnlineDemoPage from './pages/landing/SFXOnlineDemoPage';
 import FeeReceipt from './pages/FeeReceipt';
 import MRVMUNRegistration from './pages/MRVMUNRegistration';
 import MRVMUNDelegationRegistration from './pages/MRVMUNDelegationRegistration';
@@ -35,6 +36,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 
         {/* SFX Seminar Explicit Route */}
         <Route path="/imm-sfx-seminar" element={<SFXLandingPage />} />
+        <Route path="/imm-sfx-onlinedemo" element={<SFXOnlineDemoPage />} />
 
         {/* MRV MUN Registration Routes */}
         <Route path="/mrv-mun" element={<MRVMUNRegistration />} />

@@ -98,8 +98,8 @@ export function ThankYouPage() {
         window.fbq('init', '1652187266507100');
         window.fbq('track', 'PageView');
         window.fbq('track', 'Purchase', {
-          content_name: 'Special Effects Make-up (SFX) Seminar',
-          value: isFree ? 0 : 299,
+          content_name: slug === 'imm-sfx-onlinedemo' ? 'Online Demo Session for SFX' : 'Special Effects Make-up (SFX) Seminar',
+          value: isFree ? 0 : (slug === 'imm-sfx-onlinedemo' ? 99 : 299),
           currency: 'INR',
         });
       }
