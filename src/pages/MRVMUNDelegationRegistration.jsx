@@ -106,7 +106,7 @@ const GRADES = [
   'Grade 12'
 ];
 
-const MIN_DELEGATES = 7;
+const MIN_DELEGATES = 5;
 
 const createEmptyDelegate = (index) => ({
   id: Date.now() + Math.random(),
@@ -270,7 +270,7 @@ export default function MRVMUNDelegationRegistration() {
       errs.selectedCommittees = 'Please select at least one committee your delegation wishes to participate in';
     }
 
-    // 5. Minimum 7 Delegates Check
+    // 5. Minimum 5 Delegates Check
     if (delegates.length < MIN_DELEGATES) {
       errs.delegatesCount = `A minimum of ${MIN_DELEGATES} delegates are required for school delegation. Currently you have ${delegates.length}.`;
     }
@@ -309,9 +309,9 @@ export default function MRVMUNDelegationRegistration() {
       const hasCountError = delegates.length < MIN_DELEGATES;
       Swal.fire({
         icon: 'warning',
-        title: hasCountError ? 'Minimum 7 Delegates Required' : 'Incomplete Details',
+        title: hasCountError ? 'Minimum 5 Delegates Required' : 'Incomplete Details',
         text: hasCountError 
-          ? `For school delegations, a minimum of 7 delegates are required. Please add at least ${MIN_DELEGATES - delegates.length} more delegate(s).`
+          ? `For school delegations, a minimum of 5 delegates are required. Please add at least ${MIN_DELEGATES - delegates.length} more delegate(s).`
           : 'Please fill in all mandatory fields marked with * before proceeding.',
         confirmButtonColor: '#C8282B'
       });
@@ -850,7 +850,7 @@ export default function MRVMUNDelegationRegistration() {
                   </div>
                   <div>
                     <h2 className="text-lg font-bold text-slate-900">Delegate List</h2>
-                    <p className="text-xs text-slate-400">Add each student delegate one by one (Minimum 7 required)</p>
+                    <p className="text-xs text-slate-400">Add each student delegate one by one (Minimum 5 required)</p>
                   </div>
                 </div>
 
@@ -1051,7 +1051,7 @@ export default function MRVMUNDelegationRegistration() {
                   </div>
                   {delegates.length < MIN_DELEGATES && (
                     <span className="text-xs text-amber-700 font-medium mt-0.5 block">
-                      ⚠️ Note: Minimum 7 delegates required to submit registration
+                      ⚠️ Note: Minimum 5 delegates required to submit registration
                     </span>
                   )}
                 </div>
