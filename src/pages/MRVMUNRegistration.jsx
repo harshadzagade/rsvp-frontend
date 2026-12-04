@@ -352,7 +352,7 @@ export default function MRVMUNRegistration() {
               <div className="flex items-start sm:items-center justify-between flex-col sm:flex-row gap-3 p-4 bg-red-50/90 border border-red-200 rounded-2xl">
                 <div>
                   <span className="block font-bold text-red-900 text-xs sm:text-sm">Registering a School Delegation?</span>
-                  <span className="text-xs text-red-700">Minimum 7 students required. Register all delegates together under your school banner.</span>
+                  <span className="text-xs text-red-700">Minimum 5 students required. Register all delegates together under your school banner.</span>
                 </div>
                 <a
                   href="/mrv-mun-delegation"
