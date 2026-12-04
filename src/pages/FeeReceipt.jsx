@@ -46,7 +46,6 @@ export default function FeeReceipt() {
   const state = formData.state || '-';
   const city = formData.city || '-';
   const eventTitle = rsvpData?.event?.title || "Special Effects Make-up (SFX) Seminar";
-  const isOnlineDemo = rsvpData?.event?.slug === 'imm-sfx-onlinedemo';
   const createdDate = rsvpData?.createdAt ? new Date(rsvpData.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : new Date().toLocaleDateString('en-IN');
 
   return (
@@ -55,10 +54,10 @@ export default function FeeReceipt() {
         {/* Action Bar (Hidden when printing) */}
         <div className="flex items-center justify-between print:hidden bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
           <button
-            onClick={() => navigate(isOnlineDemo ? '/imm-sfx-onlinedemo' : '/imm-sfx-seminar')}
+            onClick={() => navigate('/imm-sfx-seminar')}
             className="flex items-center gap-2 text-slate-600 hover:text-slate-900 text-sm font-semibold"
           >
-            <ArrowLeft className="w-4 h-4" /> Back to Event Page
+            <ArrowLeft className="w-4 h-4" /> Back to Seminar Page
           </button>
           <button
             onClick={handlePrint}
@@ -133,8 +132,8 @@ export default function FeeReceipt() {
             <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wide border-b pb-1">Event Information</h3>
             <div className="bg-[#EAE8CC]/30 border border-[#EAE8CC] rounded-2xl p-4 text-xs sm:text-sm space-y-1">
               <p className="font-bold text-[#C8282B] text-base">{eventTitle}</p>
-              <p className="text-slate-700"><strong>Date & Time:</strong> {isOnlineDemo ? '11 December 2026 | 11:00 AM – 12:00 PM IST' : '21 October 2026 | 10 am – 1 pm'}</p>
-              <p className="text-slate-700"><strong>Venue:</strong> {isOnlineDemo ? 'Online Live Demo' : 'MET, Mumbai'}</p>
+              <p className="text-slate-700"><strong>Date & Time:</strong> 21 October 2026 | 10 am – 1 pm</p>
+              <p className="text-slate-700"><strong>Venue:</strong> MET, Mumbai</p>
             </div>
           </div>
 
@@ -152,25 +151,25 @@ export default function FeeReceipt() {
                 <tbody className="divide-y divide-slate-200 font-medium text-slate-800">
                   <tr>
                     <td className="py-3 px-4">Base Amount</td>
-                    <td className="py-3 px-4 text-right">₹{isOnlineDemo ? '83.90' : '253.40'}</td>
+                    <td className="py-3 px-4 text-right">₹253.40</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4">CGST (9%)</td>
-                    <td className="py-3 px-4 text-right">₹{isOnlineDemo ? '7.55' : '22.80'}</td>
+                    <td className="py-3 px-4 text-right">₹22.80</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4">SGST (9%)</td>
-                    <td className="py-3 px-4 text-right">₹{isOnlineDemo ? '7.55' : '22.80'}</td>
+                    <td className="py-3 px-4 text-right">₹22.80</td>
                   </tr>
                   <tr className="bg-slate-100 font-extrabold text-sm sm:text-base text-slate-900">
                     <td className="py-4 px-4">Total Amount Paid (Including GST)</td>
-                    <td className="py-4 px-4 text-right text-[#E31E24]">₹{isOnlineDemo ? '99.00' : '299.00'}</td>
+                    <td className="py-4 px-4 text-right text-[#E31E24]">₹299.00</td>
                   </tr>
                 </tbody>
               </table>
             </div>
             <p className="text-xs text-slate-500 italic">
-              Amount in words: <strong>{isOnlineDemo ? 'Rupees Ninety-Nine Only' : 'Rupees Two Hundred Ninety-Nine Only'}</strong>
+              Amount in words: <strong>Rupees Two Hundred Ninety-Nine Only</strong>
             </p>
           </div>
 
