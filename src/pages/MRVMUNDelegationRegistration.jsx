@@ -485,7 +485,7 @@ export default function MRVMUNDelegationRegistration() {
                   <Users className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
                   <div>
                     <strong className="block text-blue-900 uppercase tracking-wide text-[11px]">Minimum Delegation Size:</strong>
-                    A minimum of <strong>7 students</strong> are required to register from a school.
+                    A minimum of <strong>5 students</strong> are required to register from a school.
                   </div>
                 </div>
                 <div className="flex items-start gap-2.5 p-3.5 bg-emerald-50/90 border border-emerald-200 rounded-xl text-emerald-950 font-medium text-xs">
@@ -501,7 +501,7 @@ export default function MRVMUNDelegationRegistration() {
               <div className="flex items-start sm:items-center justify-between flex-col sm:flex-row gap-3 p-3.5 bg-white border border-amber-200 rounded-xl">
                 <div>
                   <span className="block font-bold text-slate-900 text-xs">Looking for Individual Registration?</span>
-                  <span className="text-[11px] text-slate-500">If registering fewer than 7 students or as a single participant, please use Individual Delegate Registration.</span>
+                  <span className="text-[11px] text-slate-500">If registering fewer than 5 students or as a single participant, please use Individual Delegate Registration.</span>
                 </div>
                 <a
                   href="/mrv-mun"
