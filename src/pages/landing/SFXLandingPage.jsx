@@ -294,7 +294,7 @@ export default function SFXLandingPage() {
                 transition={{ delay: 0.9, duration: 0.6 }}
                 className="text-lg sm:text-2xl text-[#EAE8CC] font-bold"
               >
-                Mastering the Art of Illusion • 21 October 2026
+                Mastering the Art of Illusion • 17th December 2026
               </motion.p>
 
               <motion.div
@@ -380,7 +380,7 @@ export default function SFXLandingPage() {
             >
               <div className="flex items-center gap-2.5 bg-white/10 text-white px-4 py-2.5 rounded-2xl border border-white/15 backdrop-blur-md hover:bg-white/15 transition">
                 <Calendar className="w-4 h-4 text-[#C8282B]" />
-                <span>21 October 2026</span>
+                <span>17th December 2026</span>
               </div>
               <div className="flex items-center gap-2.5 bg-white/10 text-white px-4 py-2.5 rounded-2xl border border-white/15 backdrop-blur-md hover:bg-white/15 transition">
                 <Clock className="w-4 h-4 text-[#C8282B]" />
