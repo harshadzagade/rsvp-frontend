@@ -46,6 +46,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         {/* National HR Conclave 2026 Route */}
         <Route path="/pgdm-hr-conclave" element={<PGDMHRConclave />} />
 
+        {/* PGDM Alumni Meet Route */}
+        <Route path="/pgdm-alumni-meet" element={<PGDMAlumniMeet />} />
+
         {/* Important: Catch-all slug route should go LAST */}
         <Route path="/:slug" element={<ConferenceLandingPage />} />
         <Route path="/conference-landing" element={<ConferenceLandingPage />} />
