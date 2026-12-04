@@ -19,6 +19,7 @@ import FeeReceipt from './pages/FeeReceipt';
 import MRVMUNRegistration from './pages/MRVMUNRegistration';
 import MRVMUNDelegationRegistration from './pages/MRVMUNDelegationRegistration';
 import PGDMHRConclave from './pages/landing/PGDMHRConclave';
+import PGDMAlumniMeet from './pages/landing/PGDMALUMNIMEET';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
