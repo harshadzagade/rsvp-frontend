@@ -1127,8 +1127,8 @@ export default function AdminDashboard() {
       <div className="mx-auto flex max-w-[1600px] flex-col gap-6 p-4 lg:flex-row lg:p-6">
         
         {/* Sidebar */}
-        <aside className="w-full rounded-3xl bg-slate-900 p-5 text-white shadow-xl lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] lg:w-72 lg:flex-shrink-0 flex flex-col justify-between">
-          <div>
+        <aside className="w-full rounded-3xl bg-slate-900 p-5 text-white shadow-xl lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] lg:w-72 lg:flex-shrink-0 lg:self-start lg:overflow-y-auto flex flex-col justify-between">
+          <div className="shrink-0">
             <div>
               <p className="text-xs uppercase tracking-[0.3em] text-red-400 font-bold">MET Admin Portal</p>
               <h1 className="mt-1 text-2xl font-bold">Payments & Events</h1>
@@ -1149,6 +1149,16 @@ export default function AdminDashboard() {
             </div>
 
             <div className="mt-6 space-y-1.5">
+              {isSuperAdmin && (
+                <div className="pb-3">
+                  <button
+                    onClick={() => navigate('/admin/create-event')}
+                    className="w-full rounded-2xl bg-red-600 px-4 py-2.5 text-left text-sm font-bold text-white transition hover:bg-red-500 shadow-md flex items-center gap-2"
+                  >
+                    <Plus className="w-4 h-4" /> Create New Event
+                  </button>
+                </div>
+              )}
               {/* Registration menu for admins and viewers; management menu for superadmins. */}
               {!isSuperAdmin ? (
                 <>
@@ -1236,20 +1246,10 @@ export default function AdminDashboard() {
 
                 </>
               )}
-              {['ADMIN', 'SUPERADMIN'].includes(currentUser.role) && (
-                <div className="pt-3">
-                  <button
-                    onClick={() => navigate('/admin/create-event')}
-                    className="w-full rounded-2xl bg-red-600 px-4 py-2.5 text-left text-sm font-bold text-white transition hover:bg-red-500 shadow-md flex items-center gap-2"
-                  >
-                    <Plus className="w-4 h-4" /> Create New Event
-                  </button>
-                </div>
-              )}
             </div>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-800 space-y-3">
+          <div className="mt-6 pt-4 border-t border-slate-800 space-y-3 shrink-0">
             <div className="rounded-2xl bg-slate-800/70 p-3 text-[11px] text-slate-300 flex items-start gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
               <span>Zero-loss guarantee: Editing forms or toggling gateways never deletes stored RSVP records.</span>
