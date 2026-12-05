@@ -1149,7 +1149,7 @@ export default function AdminDashboard() {
             </div>
 
             <div className="mt-6 space-y-1.5">
-              {/* If user is not SUPERADMIN, they only see Registrations and Export */}
+              {/* Registration menu for admins and viewers; management menu for superadmins. */}
               {!isSuperAdmin ? (
                 <>
                   <button
@@ -1234,15 +1234,17 @@ export default function AdminDashboard() {
                     </button>
                   </div>
 
-                  <div className="pt-3">
-                    <button
-                      onClick={() => navigate('/admin/create-event')}
-                      className="w-full rounded-2xl bg-red-600 px-4 py-2.5 text-left text-sm font-bold text-white transition hover:bg-red-500 shadow-md flex items-center gap-2"
-                    >
-                      <Plus className="w-4 h-4" /> Create New Event
-                    </button>
-                  </div>
                 </>
+              )}
+              {['ADMIN', 'SUPERADMIN'].includes(currentUser.role) && (
+                <div className="pt-3">
+                  <button
+                    onClick={() => navigate('/admin/create-event')}
+                    className="w-full rounded-2xl bg-red-600 px-4 py-2.5 text-left text-sm font-bold text-white transition hover:bg-red-500 shadow-md flex items-center gap-2"
+                  >
+                    <Plus className="w-4 h-4" /> Create New Event
+                  </button>
+                </div>
               )}
             </div>
           </div>
