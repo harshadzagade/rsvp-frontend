@@ -43,6 +43,13 @@ const formatDateTime = (value) => {
   return new Date(value).toLocaleString();
 };
 
+const toISTDateTimeInput = (value) => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Date(date.getTime() + 330 * 60 * 1000).toISOString().slice(0, 16);
+};
+
 const normalizeLabel = (key) =>
   key
     .replace(/([A-Z])/g, ' $1')
@@ -1100,7 +1107,7 @@ export default function AdminDashboard() {
   const samplePreviewData = useMemo(() => ({
     name: 'Rahul Sharma',
     eventName: selectedPreviewEvent ? selectedPreviewEvent.title : (activeSettingCode === 'IMM' ? 'SFX & Prosthetic Make-up Seminar' : `${activeSettingCode} National Conference 2026`),
-    date: selectedPreviewEvent?.date ? new Date(selectedPreviewEvent.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '18th Oct 2026, 10:00 AM',
+    date: selectedPreviewEvent?.date ? new Date(selectedPreviewEvent.date).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST' : 'Date not configured',
     venue: selectedPreviewEvent?.venue || 'MET Convention Centre, Bandra West, Mumbai',
     amount: selectedPreviewEvent?.fee ? String(selectedPreviewEvent.fee) : '2000',
     txnid: 'TXN982341',
@@ -2704,6 +2711,21 @@ export default function AdminDashboard() {
                     <option value="inactive">Deactivated (Closed)</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="edit-event-date" className="block text-sm font-bold text-slate-700 mb-1">Event Date &amp; Time (IST)</label>
+                <input
+                  id="edit-event-date"
+                  type="datetime-local"
+                  value={toISTDateTimeInput(editingEvent.date)}
+                  onChange={(e) => setEditingEvent(p => ({
+                    ...p,
+                    date: e.target.value ? new Date(`${e.target.value}+05:30`).toISOString() : '',
+                  }))}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-medium"
+                  required
+                />
               </div>
 
               <div>
