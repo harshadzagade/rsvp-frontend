@@ -6,6 +6,8 @@ import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import EventHtmlEditor from '../components/EventHtmlEditor';
 import AdminAuditLog from '../components/AdminAuditLog';
+import EventEmailTemplateEditor from '../components/EventEmailTemplateEditor';
+import EventEmailTemplateManager from '../components/EventEmailTemplateManager';
 import {
   Link2, Power, Edit3, CheckCircle, XCircle, Copy, Plus, Trash2, X, Eye, EyeOff,
   Settings, Users, ShieldCheck, Key, Mail, MessageSquare, Save, Check, UserPlus,
@@ -730,7 +732,7 @@ export default function AdminDashboard() {
   // Open Edit Event Modal
   const handleOpenEditModal = async (event) => {
     try {
-      const response = await axios.get(`/api/events/${event.id}`);
+      const response = await axios.get(`/api/admin/events/${event.id}`, { headers: { Authorization: `Bearer ${localStorage.getItem('admin_token')}` } });
       event = response.data;
     } catch {
       Swal.fire({ icon: 'error', title: 'Event could not be loaded', text: 'Please try again.' });
@@ -779,6 +781,7 @@ export default function AdminDashboard() {
           isActive: editingEvent.isActive,
           formFields: editingEvent.formFields,
           landingHtml: editingEvent.landingHtml || null,
+          emailTemplate: editingEvent.emailTemplate || null,
           registrationEnabled: editingEvent.registrationEnabled !== false,
         },
         { headers: { Authorization: `Bearer ${token}` } }
@@ -813,13 +816,14 @@ export default function AdminDashboard() {
     if (e && e.preventDefault) e.preventDefault();
     const token = localStorage.getItem('admin_token');
     const current = instituteSettings.find(s => s.instituteCode === activeSettingCode) || {};
+    const { emailSubject, emailHeading, emailBody, emailFooter, ...notificationSettings } = current;
 
     setSavingSetting(true);
     setSettingSuccess('');
     try {
       const res = await axios.put(
         `/api/admin/settings/${activeSettingCode}`,
-        current,
+        notificationSettings,
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
@@ -1110,38 +1114,6 @@ export default function AdminDashboard() {
   const eventsForActiveSetting = useMemo(() => {
     return events.filter(e => inferInstitute(e.title, e.slug, e.venue, e.institute) === activeSettingCode);
   }, [events, activeSettingCode]);
-
-  const selectedPreviewEvent = useMemo(() => {
-    if (templatePreviewEventId) {
-      return eventsForActiveSetting.find(e => e.id.toString() === templatePreviewEventId) || eventsForActiveSetting[0] || null;
-    }
-    return eventsForActiveSetting[0] || null;
-  }, [events, templatePreviewEventId, eventsForActiveSetting]);
-
-  const samplePreviewData = useMemo(() => ({
-    name: 'Rahul Sharma',
-    eventName: selectedPreviewEvent?.title || 'Select an event for preview',
-    date: selectedPreviewEvent?.date ? new Date(selectedPreviewEvent.date).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST' : 'Date not configured',
-    venue: selectedPreviewEvent?.venue || 'Venue not configured',
-    amount: selectedPreviewEvent?.fee !== undefined ? String(selectedPreviewEvent.fee) : '-',
-    txnid: 'TXN982341',
-    instituteName: activeSettingObj.instituteName || activeSettingCode,
-  }), [selectedPreviewEvent, activeSettingCode, activeSettingObj.instituteName]);
-
-  const renderPreviewText = (template, fallback = '') => {
-    let text = (template !== undefined && template !== null && template !== '') ? template : fallback;
-    if (!text) return '';
-    return text
-      .replace(/\{name\}/g, samplePreviewData.name)
-      .replace(/\{eventName\}/g, samplePreviewData.eventName)
-      .replace(/\{eventTitle\}/g, samplePreviewData.eventName)
-      .replace(/\{confName\}/g, samplePreviewData.eventName)
-      .replace(/\{date\}/g, samplePreviewData.date)
-      .replace(/\{venue\}/g, samplePreviewData.venue)
-      .replace(/\{amount\}/g, samplePreviewData.amount === '0' ? 'Free' : `Rs. ${samplePreviewData.amount}`)
-      .replace(/\{txnid\}/g, samplePreviewData.txnid)
-      .replace(/\{instituteName\}/g, samplePreviewData.instituteName);
-  };
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900">
@@ -1497,13 +1469,13 @@ export default function AdminDashboard() {
                     }`}
                   >
                     <Palette className="w-3.5 h-3.5 text-amber-300" />
-                    <span>Email Template Designer & Live UI Preview</span>
+                    <span>Event Email Templates & Preview</span>
                     <span className="px-1.5 py-0.5 bg-white/20 text-[10px] rounded-full uppercase tracking-wider font-extrabold">Live</span>
                   </button>
                 </div>
 
                 {/* Settings Form */}
-                <form onSubmit={handleSaveSetting} className="mt-6 space-y-6">
+                <form onSubmit={settingSubTab === 'template' ? e => e.preventDefault() : handleSaveSetting} className="mt-6 space-y-6">
                   
                   {/* SUB-TAB 1: GATEWAY & CREDENTIALS */}
                   {settingSubTab === 'gateway' && (
@@ -1596,6 +1568,9 @@ export default function AdminDashboard() {
                         <h3 className="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
                           <Mail className="w-4 h-4 text-blue-600" /> Email Notifications & CC List
                         </h3>
+                        <label className="flex items-center gap-3 text-sm font-semibold">Institute email header colour
+                          <input type="color" value={activeSettingObj.brandColor || '#B91C1C'} onChange={e => updateActiveSettingField('brandColor', e.target.value)} />
+                        </label>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div>
                             <label className="block text-xs font-bold text-slate-700 mb-1">SMTP Sender Email (Gmail/Workspace)</label>
@@ -1687,415 +1662,21 @@ export default function AdminDashboard() {
                     </div>
                   )}
 
-                  {/* SUB-TAB 2: EMAIL TEMPLATE DESIGNER & LIVE PREVIEW */}
+                  {/* Optional confirmation content belongs to the selected event. */}
                   {settingSubTab === 'template' && (
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                      <div className="lg:col-span-12 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-                        <strong>Shared {activeSettingCode} email template.</strong> Saving changes applies to all {eventsForActiveSetting.length} events assigned to {activeSettingCode}. Selecting an event below changes preview data only.
-                      </div>
-                      
-                      {/* Left Column: Template Form Controls (5 cols) */}
-                      <div className="lg:col-span-5 space-y-5">
-                        
-                        {/* Associated Events for Active Setting */}
-                        <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2.5">
-                          <div className="flex items-center justify-between">
-                            <label className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                              <Sparkles className="w-4 h-4 text-amber-500" /> Associated Events for {activeSettingCode}
-                            </label>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-mono">
-                              {eventsForActiveSetting.length} Event{eventsForActiveSetting.length !== 1 ? 's' : ''}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-slate-500">
-                            Select an event for preview data only:
-                          </p>
-                          {eventsForActiveSetting.length > 0 ? (
-                            <div className="pt-1">
-                              <select
-                                value={templatePreviewEventId || (selectedPreviewEvent?.id?.toString() || '')}
-                                onChange={(e) => setTemplatePreviewEventId(e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-red-500"
-                              >
-                                {eventsForActiveSetting.map((evt) => (
-                                  <option key={evt.id} value={evt.id.toString()}>
-                                    🎯 {evt.title} (/{evt.slug})
-                                  </option>
-                                ))}
-                              </select>
-                              {selectedPreviewEvent && (
-                                <p className="text-[11px] text-emerald-700 font-medium mt-1.5 flex items-center gap-1">
-                                  <span>✓ Currently previewing:</span>
-                                  <strong className="font-bold">{selectedPreviewEvent.title}</strong>
-                                </p>
-                              )}
-                            </div>
-                          ) : (
-                            <p className="text-xs text-slate-400 italic">No events currently linked to {activeSettingCode}</p>
-                          )}
-                        </div>
-
-                        {/* Brand Theme Accent Color */}
-                        <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-3">
-                          <div className="flex items-center justify-between">
-                            <label className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                              <Palette className="w-4 h-4 text-red-600" /> Brand Theme Color
-                            </label>
-                            <span className="text-[11px] font-mono font-bold text-slate-500">
-                              {activeSettingObj.brandColor || '#B91C1C'}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <input
-                              type="color"
-                              value={activeSettingObj.brandColor || '#B91C1C'}
-                              onChange={(e) => updateActiveSettingField('brandColor', e.target.value)}
-                              className="w-10 h-10 rounded-xl cursor-pointer border border-slate-300 p-0.5 bg-white shadow-sm"
-                            />
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {[
-                                { color: '#B91C1C', name: 'Crimson' },
-                                { color: '#C8282B', name: 'MET Red' },
-                                { color: '#1E40AF', name: 'Navy' },
-                                { color: '#059669', name: 'Emerald' },
-                                { color: '#7C3AED', name: 'Purple' },
-                                { color: '#D97706', name: 'Amber' },
-                              ].map((preset) => (
-                                <button
-                                  key={preset.color}
-                                  type="button"
-                                  onClick={() => updateActiveSettingField('brandColor', preset.color)}
-                                  className={`h-7 px-2.5 rounded-lg text-[10px] font-bold text-white transition shadow-xs flex items-center gap-1 ${
-                                    (activeSettingObj.brandColor || '#B91C1C') === preset.color ? 'ring-2 ring-offset-2 ring-slate-900' : 'opacity-85 hover:opacity-100'
-                                  }`}
-                                  style={{ backgroundColor: preset.color }}
-                                >
-                                  {preset.name}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                          <p className="text-[11px] text-slate-500">
-                            Colors the top email header banner, buttons, and summary borders.
-                          </p>
-                        </div>
-
-                        {/* CC Recipients / Admin Alert Emails */}
-                        <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <label className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                              <Mail className="w-4 h-4 text-red-600" /> CC Recipients / Admin Alert Emails
-                            </label>
-                            <span className="text-[11px] text-slate-400">Comma / Semicolon separated</span>
-                          </div>
-                          <input
-                            type="text"
-                            value={activeSettingObj.adminEmails || ''}
-                            onChange={(e) => updateActiveSettingField('adminEmails', e.target.value)}
-                            placeholder="e.g. mdp_imm@met.edu, conference_imm@met.edu"
-                            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-red-500"
-                          />
-                          <p className="text-[11px] text-slate-500">
-                            💡 Every email acknowledgment and registration alert for {activeSettingCode} will be automatically CC'd to these addresses.
-                          </p>
-                        </div>
-
-                        {/* Subject Line */}
-                        <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-2">
-                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                            Email Subject Line
-                          </label>
-                          <input
-                            type="text"
-                            value={activeSettingObj.emailSubject || ''}
-                            onChange={(e) => updateActiveSettingField('emailSubject', e.target.value)}
-                            placeholder="Registration & Payment Confirmed - {eventName}"
-                            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-red-500"
-                          />
-                          <div className="flex flex-wrap gap-1 pt-1">
-                            <span className="text-[10px] text-slate-400 self-center mr-1">Insert tag:</span>
-                            {['{eventName}', '{name}', '{amount}', '{date}'].map((tag) => (
-                              <button
-                                key={tag}
-                                type="button"
-                                onClick={() => {
-                                  const cur = activeSettingObj.emailSubject || 'Registration & Payment Confirmed - {eventName}';
-                                  updateActiveSettingField('emailSubject', `${cur} ${tag}`);
-                                }}
-                                className="px-2 py-0.5 rounded-md bg-white border border-slate-200 hover:bg-slate-100 text-[10px] font-mono font-bold text-slate-600 shadow-2xs"
-                              >
-                                + {tag}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Header Banner Heading */}
-                        <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-2">
-                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                            Email Banner Header Text
-                          </label>
-                          <input
-                            type="text"
-                            value={activeSettingObj.emailHeading || ''}
-                            onChange={(e) => updateActiveSettingField('emailHeading', e.target.value)}
-                            placeholder="🎉 Registration Confirmed!"
-                            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-red-500"
-                          />
-                          <p className="text-[11px] text-slate-500">
-                            Displayed inside the colored header banner directly below the institute title.
-                          </p>
-                        </div>
-
-                        {/* Custom Confirmation Message Body */}
-                        <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                              Custom Confirmation Message
-                            </label>
-                            <span className="text-[10px] text-slate-400">Supports multiline text</span>
-                          </div>
-                          <textarea
-                            rows={6}
-                            value={activeSettingObj.emailBody || ''}
-                            onChange={(e) => updateActiveSettingField('emailBody', e.target.value)}
-                            placeholder={`Dear {name},\n\nThank you for registering for {eventName}! Your registration and payment of Rs. {amount} have been successfully verified.\n\nWe look forward to welcoming you to the session.`}
-                            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-normal focus:ring-2 focus:ring-red-500 leading-relaxed font-sans"
-                          />
-                          <div className="flex flex-wrap gap-1 pt-1">
-                            <span className="text-[10px] text-slate-400 self-center mr-1">Dynamic placeholders:</span>
-                            {['{name}', '{eventName}', '{amount}', '{date}', '{venue}', '{txnid}', '{instituteName}'].map((tag) => (
-                              <button
-                                key={tag}
-                                type="button"
-                                onClick={() => {
-                                  const cur = activeSettingObj.emailBody || '';
-                                  updateActiveSettingField('emailBody', cur ? `${cur} ${tag}` : tag);
-                                }}
-                                className="px-2 py-0.5 rounded-md bg-white border border-slate-200 hover:bg-slate-100 text-[10px] font-mono font-bold text-red-600 shadow-2xs"
-                              >
-                                + {tag}
-                              </button>
-                            ))}
-                          </div>
-                          <p className="text-[11px] text-slate-500">
-                            💡 Placeholders will be replaced automatically with each registrant's actual details.
-                          </p>
-                        </div>
-
-                        {/* Email Sign-off / Footer */}
-                        <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-2">
-                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                            Footer Sign-off & Contact Info
-                          </label>
-                          <textarea
-                            rows={4}
-                            value={activeSettingObj.emailFooter || ''}
-                            onChange={(e) => updateActiveSettingField('emailFooter', e.target.value)}
-                            placeholder={`Warm regards,\n${activeSettingObj.instituteName || activeSettingCode}\nMumbai Educational Trust (MET)\nBandra West, Mumbai - 400050`}
-                            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs focus:ring-2 focus:ring-red-500 leading-relaxed font-sans"
-                          />
-                        </div>
-
-                        {/* Quick Save Button for Designer */}
-                        <div className="pt-2">
-                          <button
-                            type="button"
-                            onClick={handleSaveSetting}
-                            disabled={savingSetting}
-                            className="w-full py-3.5 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-lg shadow-red-600/25 transition flex items-center justify-center gap-2 disabled:opacity-50"
-                          >
-                            <Save className="w-4 h-4" />
-                            {savingSetting ? 'Saving Settings...' : `Save ${activeSettingCode} Template & CC Emails`}
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Right Column: Live Email Client Mockup Preview (7 cols) */}
-                      <div className="lg:col-span-7 sticky top-8">
-                        <div className="rounded-3xl border border-slate-300 bg-slate-900 shadow-2xl overflow-hidden text-slate-800">
-                          
-                          {/* Mockup Window Bar */}
-                          <div className="bg-slate-800 px-4 py-3 flex items-center justify-between border-b border-slate-700">
-                            <div className="flex items-center gap-2">
-                              <span className="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
-                              <span className="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
-                              <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
-                              <span className="text-xs font-bold text-slate-300 ml-2 font-mono flex items-center gap-1.5">
-                                <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Live Confirmation Email Preview
-                              </span>
-                            </div>
-                            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-slate-700 text-slate-300">
-                              Recipient Client View
-                            </span>
-                          </div>
-
-                          {/* Event Preview Selector Toolbar */}
-                          <div className="bg-slate-800/95 px-4 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-                                <Sparkles className="w-3.5 h-3.5" /> Previewing For Event:
-                              </span>
-                            </div>
-                            {eventsForActiveSetting.length > 0 ? (
-                              <select
-                                value={templatePreviewEventId || (selectedPreviewEvent?.id?.toString() || '')}
-                                onChange={(e) => setTemplatePreviewEventId(e.target.value)}
-                                className="rounded-xl border border-slate-600 bg-slate-700/90 px-3 py-1 text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
-                              >
-                                {eventsForActiveSetting.map((evt) => (
-                                  <option key={evt.id} value={evt.id.toString()}>
-                                    {evt.title} (/{evt.slug})
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <span className="text-[11px] text-slate-400 italic">Default Template Preview</span>
-                            )}
-                          </div>
-
-                          {/* Email Headers Meta Box */}
-                          <div className="bg-slate-800/90 px-5 py-3 border-b border-slate-700 text-slate-300 text-xs space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-slate-400 w-16">From:</span>
-                              <span className="text-white font-mono">{activeSettingObj.emailUser || 'Default server SMTP sender'}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-slate-400 w-16">To:</span>
-                              <span className="text-white font-mono">rahul.sharma@example.com</span>
-                            </div>
-                            {activeSettingObj.adminEmails && (
-                              <div className="flex items-center gap-2">
-                                <span className="font-semibold text-slate-400 w-16">Cc:</span>
-                                <span className="text-amber-300 font-mono text-[11px] truncate">{activeSettingObj.adminEmails}</span>
-                              </div>
-                            )}
-                            <div className="flex items-start gap-2 pt-1 border-t border-slate-700/60 mt-1">
-                              <span className="font-semibold text-slate-400 w-16">Subject:</span>
-                              <span className="text-emerald-300 font-bold">
-                                {renderPreviewText(activeSettingObj.emailSubject, 'Registration Acknowledgment: {eventName}')}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Email Body Container (styled as HTML email) */}
-                          <div className="bg-slate-100 p-4 sm:p-6 overflow-y-auto max-h-[620px]">
-                            <div className="max-w-[560px] mx-auto bg-white rounded-2xl shadow-md overflow-hidden border border-slate-200">
-                              
-                              {/* Colored Header Banner */}
-                              <div
-                                className="p-6 text-white text-center transition-colors duration-200"
-                                style={{ backgroundColor: activeSettingObj.brandColor || '#B91C1C' }}
-                              >
-                                <p className="text-xs uppercase tracking-[0.25em] font-semibold opacity-90">
-                                  {activeSettingObj.instituteName || activeSettingCode}
-                                </p>
-                                <h1 className="text-xl sm:text-2xl font-extrabold mt-1">
-                                  {renderPreviewText(activeSettingObj.emailHeading, 'Registration Acknowledgment')}
-                                </h1>
-                              </div>
-
-                              {/* Email Body Content */}
-                              <div className="p-6 space-y-5 text-xs text-slate-700 leading-relaxed">
-                                
-                                {/* Custom Message Body */}
-                                <div className="whitespace-pre-line text-slate-800 text-[13px] bg-slate-50/70 p-4 rounded-xl border border-slate-100 font-sans">
-                                  {renderPreviewText(
-                                    activeSettingObj.emailBody,
-                                    `Thank you for registering for {eventName}. We have successfully received your registration details.`
-                                  )}
-                                </div>
-
-                                {/* WhatsApp Community Card (Optional - only appears if whatsappLink is set) */}
-                                {Boolean(activeSettingObj.whatsappLink && activeSettingObj.whatsappLink.trim()) && (
-                                  <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-200 flex items-start gap-3">
-                                    <MessageSquare className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
-                                    <div className="flex-1">
-                                      <p className="font-bold text-emerald-950 text-xs">Official WhatsApp Group (Optional)</p>
-                                      <p className="text-[11px] text-emerald-800 mt-0.5">
-                                        {activeSettingObj.whatsappText || 'Join our WhatsApp group for updates, session schedule, and query resolution.'}
-                                      </p>
-                                      <a
-                                        href={activeSettingObj.whatsappLink}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="inline-block mt-2 px-3 py-1 bg-emerald-600 text-white font-bold text-[10px] rounded-lg shadow-xs hover:bg-emerald-700"
-                                      >
-                                        Join WhatsApp Group →
-                                      </a>
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* Programme Details Box */}
-                                <div className="rounded-xl border border-slate-200 overflow-hidden">
-                                  <div className="bg-slate-100/90 px-3.5 py-2 font-bold text-slate-700 text-[11px] uppercase tracking-wider">
-                                    Event Details
-                                  </div>
-                                  <div className="p-3.5 space-y-2 bg-white">
-                                    <div className="flex justify-between py-1 border-b border-slate-100">
-                                      <span className="text-slate-500 font-medium">Event:</span>
-                                      <span className="font-bold text-slate-900 text-right">{samplePreviewData.eventName}</span>
-                                    </div>
-                                    <div className="flex justify-between py-1 border-b border-slate-100">
-                                      <span className="text-slate-500 font-medium">Date & Time:</span>
-                                      <span className="font-bold text-slate-900 text-right">{samplePreviewData.date}</span>
-                                    </div>
-                                    <div className="flex justify-between py-1 border-b border-slate-100">
-                                      <span className="text-slate-500 font-medium">Venue:</span>
-                                      <span className="font-bold text-slate-900 text-right max-w-[240px] truncate">{samplePreviewData.venue}</span>
-                                    </div>
-                                    <div className="flex justify-between py-1 border-b border-slate-100">
-                                      <span className="text-slate-500 font-medium">Amount Paid:</span>
-                                      <span className="font-bold text-emerald-600">Rs. {samplePreviewData.amount}</span>
-                                    </div>
-                                    <div className="flex justify-between py-1">
-                                      <span className="text-slate-500 font-medium">Transaction ID:</span>
-                                      <span className="font-mono text-slate-700 font-bold">{samplePreviewData.txnid}</span>
-                                    </div>
-                                  </div>
-                                </div>
-
-                                {/* Participant Summary */}
-                                <div className="rounded-xl border border-slate-200 overflow-hidden">
-                                  <div className="bg-slate-100/90 px-3.5 py-2 font-bold text-slate-700 text-[11px] uppercase tracking-wider">
-                                    Participant Information
-                                  </div>
-                                  <div className="p-3.5 space-y-1.5 bg-white text-slate-700">
-                                    <p><strong className="text-slate-900">Name:</strong> Rahul Sharma</p>
-                                    <p><strong className="text-slate-900">Email:</strong> rahul.sharma@example.com</p>
-                                    <p><strong className="text-slate-900">Phone:</strong> +91 98765 43210</p>
-                                  </div>
-                                </div>
-
-                                {/* Footer Sign-off */}
-                                <div className="pt-3 border-t border-slate-200 text-slate-600 whitespace-pre-line text-xs font-sans">
-                                  {renderPreviewText(
-                                    activeSettingObj.emailFooter,
-                                    `Warm regards,\n${activeSettingObj.instituteName || activeSettingCode}\nMumbai Educational Trust (MET)\nBandra West, Mumbai - 400050`
-                                  )}
-                                </div>
-
-                                <p className="text-[10px] text-slate-400 text-center italic pt-2">
-                                  This is an automated confirmation email. Please keep this for your records.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+                    <EventEmailTemplateManager key={activeSettingCode} events={eventsForActiveSetting} initialEventId={templatePreviewEventId}
+                      onSaved={updated => setEvents(prev => prev.map(event => event.id === updated.id ? updated : event))} />
                   )}
 
                   {/* Save Settings Button */}
-                  <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+                  <div style={{ display: settingSubTab === 'template' ? 'none' : undefined }} className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
                     <button
                       type="submit"
                       disabled={savingSetting}
                       className="px-6 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-md transition flex items-center gap-2 disabled:opacity-50"
                     >
                       <Save className="w-4 h-4" />
-                      {savingSetting ? 'Saving Settings...' : `Save ${activeSettingCode} Settings & Template`}
+                      {savingSetting ? 'Saving Settings...' : `Save ${activeSettingCode} Gateway & Notifications`}
                     </button>
                   </div>
                 </form>
@@ -2620,7 +2201,7 @@ export default function AdminDashboard() {
                             setSettingSubTab('template');
                           }}
                           className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1 transition"
-                          title="Edit the shared email template for this institute"
+                          title="Edit this event’s email template"
                         >
                           <Mail className="w-3.5 h-3.5 text-amber-600" />
                           <span>Email Template</span>
@@ -2844,39 +2425,9 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Confirmation Email & Template Association Banner */}
-              <div className="rounded-2xl bg-amber-50/80 border border-amber-200/80 p-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Mail className="w-4 h-4 text-amber-700" />
-                    <span className="text-sm font-bold text-slate-800">Shared Confirmation Email Template</span>
-                  </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900 font-mono">
-                    {editingEvent.institute || 'Unassigned'} — Institute-wide
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 leading-relaxed">
-                  This template is shared by <strong>all {editingEvent.institute || 'assigned institute'} events</strong>. Editing it changes confirmation emails for every event under this institute. Each registration supplies its own event name, date, venue and amount. {editingEvent.registrationEnabled === false && 'This information-only page does not send registration emails.'}
-                </p>
-                {isSuperAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const inst = editingEvent.institute || 'IMM';
-                      const evtId = editingEvent.id;
-                      setEditingEvent(null);
-                      setActiveSettingCode(inst);
-                      setTemplatePreviewEventId(evtId.toString());
-                      setActiveView('settings');
-                      setSettingSubTab('template');
-                    }}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 hover:text-amber-900 bg-white px-3 py-1.5 rounded-xl border border-amber-300 shadow-2xs hover:bg-amber-50 transition"
-                  >
-                    <Palette className="w-3.5 h-3.5 text-amber-600" />
-                    Edit Shared {editingEvent.institute || ''} Email Template
-                  </button>
-                )}
-              </div>
+              <EventEmailTemplateEditor value={editingEvent.emailTemplate || null}
+                onChange={emailTemplate => setEditingEvent(p => ({ ...p, emailTemplate }))} />
+              <p className="text-sm text-slate-600">Template changes save with this event. Use Events Library → Email Template to preview after saving. {editingEvent.registrationEnabled === false && 'This information-only event does not send registration emails.'}</p>
 
               <div className="pt-4 border-t flex items-center justify-between gap-2">
                 {isSuperAdmin && (

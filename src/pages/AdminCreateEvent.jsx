@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE, handleApiResponse } from '../config';
+import EventEmailTemplateEditor from '../components/EventEmailTemplateEditor';
 import EventHtmlEditor, { MAX_EVENT_HTML_BYTES } from '../components/EventHtmlEditor';
 
 
@@ -101,6 +102,7 @@ export default function AdminCreateEventForm() {
     fee: '',
     institute: '',
     landingHtml: '',
+    emailTemplate: null,
     registrationEnabled: true,
     formFields: [],
   });
@@ -287,6 +289,7 @@ export default function AdminCreateEventForm() {
                 fee: ICS_CONFERENCE_TEMPLATE.fee,
                 institute: ICS_CONFERENCE_TEMPLATE.institute,
                 landingHtml: '',
+                emailTemplate: null,
                 registrationEnabled: true,
                 formFields: ICS_CONFERENCE_TEMPLATE.formFields,
               });
@@ -324,6 +327,7 @@ export default function AdminCreateEventForm() {
           </select>
         </label>
         <EventHtmlEditor value={form.landingHtml} onChange={landingHtml => setForm(p => ({ ...p, landingHtml }))} />
+        {form.registrationEnabled && <EventEmailTemplateEditor value={form.emailTemplate} onChange={emailTemplate => setForm(p => ({ ...p, emailTemplate }))} />}
         <fieldset disabled={!form.registrationEnabled} hidden={!form.registrationEnabled} className="space-y-4">
         <input name="fee" type="number" min="0" step="1" value={form.fee ?? ''} placeholder="Default Fee (0 for free registration)" onChange={handleChange} className="border p-2 w-full rounded-md" required />
 
