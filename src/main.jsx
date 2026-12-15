@@ -15,6 +15,7 @@ import IMMLandingPage from './pages/landing/IMMLandingPage';
 import ConferenceLandingPage from './pages/landing/ConferenceLandingPage';
 import SFXLandingPage from './pages/landing/SFXLandingPage';
 import SFXOnlineDemoPage from './pages/landing/SFXOnlineDemoPage';
+import { ConfiguredEventRoute } from './components/CustomEventPage';
 import FeeReceipt from './pages/FeeReceipt';
 import MRVMUNRegistration from './pages/MRVMUNRegistration';
 import MRVMUNDelegationRegistration from './pages/MRVMUNDelegationRegistration';
@@ -36,19 +37,19 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <Route path="/admin/create-event" element={<AdminCreateEvent />} />
 
         {/* SFX Seminar Explicit Route */}
-        <Route path="/imm-sfx-seminar" element={<SFXLandingPage />} />
-        <Route path="/imm-sfx-onlinedemo" element={<SFXOnlineDemoPage />} />
+        <Route path="/imm-sfx-seminar" element={<ConfiguredEventRoute slug="imm-sfx-seminar"><SFXLandingPage /></ConfiguredEventRoute>} />
+        <Route path="/imm-sfx-onlinedemo" element={<ConfiguredEventRoute slug="imm-sfx-onlinedemo"><SFXOnlineDemoPage /></ConfiguredEventRoute>} />
 
         {/* MRV MUN Registration Routes */}
-        <Route path="/mrv-mun" element={<MRVMUNRegistration />} />
-        <Route path="/mrv-mun-delegation" element={<MRVMUNDelegationRegistration />} />
-        <Route path="/mrv-mun-school-delegation" element={<MRVMUNDelegationRegistration />} />
+        <Route path="/mrv-mun" element={<ConfiguredEventRoute slug="mrv-mun"><MRVMUNRegistration /></ConfiguredEventRoute>} />
+        <Route path="/mrv-mun-delegation" element={<ConfiguredEventRoute slug="mrv-mun-delegation"><MRVMUNDelegationRegistration /></ConfiguredEventRoute>} />
+        <Route path="/mrv-mun-school-delegation" element={<ConfiguredEventRoute slug="mrv-mun-delegation"><MRVMUNDelegationRegistration /></ConfiguredEventRoute>} />
 
         {/* National HR Conclave 2026 Route */}
-        <Route path="/pgdm-hr-conclave" element={<PGDMHRConclave />} />
+        <Route path="/pgdm-hr-conclave" element={<ConfiguredEventRoute slug="pgdm-hr-conclave"><PGDMHRConclave /></ConfiguredEventRoute>} />
 
         {/* PGDM Alumni Meet Route */}
-        <Route path="/pgdm-alumni-meet" element={<PGDMAlumniMeet />} />
+        <Route path="/pgdm-alumni-meet" element={<ConfiguredEventRoute slug="pgdm-alumni-meet"><PGDMAlumniMeet /></ConfiguredEventRoute>} />
 
         {/* Important: Catch-all slug route should go LAST */}
         <Route path="/:slug" element={<ConferenceLandingPage />} />

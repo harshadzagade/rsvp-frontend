@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE, handleApiResponse } from '../config';
+import EventHtmlEditor, { MAX_EVENT_HTML_BYTES } from '../components/EventHtmlEditor';
 
 
 const ICS_CONFERENCE_TEMPLATE = {
@@ -81,6 +82,16 @@ const emptyRule = {
 
 export default function AdminCreateEventForm() {
   const navigate = useNavigate();
+  const [institutes, setInstitutes] = useState([]);
+  const [settingsError, setSettingsError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem('admin_user') || '{}');
+    if (user.role !== 'SUPERADMIN') { navigate('/admin/dashboard'); return; }
+    fetch(`${API_BASE}/admin/settings`, { headers: { Authorization: `Bearer ${localStorage.getItem('admin_token')}` } })
+      .then(handleApiResponse).then(data => setInstitutes(data.map(s => ({ code: s.instituteCode, name: s.instituteName, ready: !!(s.payuKey && s.payuSalt) }))))
+      .catch(() => setSettingsError('Institute settings could not be loaded. Please reload before creating an event.'));
+  }, [navigate]);
   const [editingFieldIndex, setEditingFieldIndex] = useState(null);
   const [form, setForm] = useState({
     title: '',
@@ -88,7 +99,9 @@ export default function AdminCreateEventForm() {
     date: '',
     venue: '',
     fee: '',
-    institute: 'IMM',
+    institute: '',
+    landingHtml: '',
+    registrationEnabled: true,
     formFields: [],
   });
   const [fieldInput, setFieldInput] = useState(emptyFieldInput);
@@ -179,6 +192,13 @@ export default function AdminCreateEventForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+    const dateValue = e.currentTarget.elements.namedItem('date').value;
+    const eventDate = new Date(`${dateValue}+05:30`);
+    if (!Number.isFinite(eventDate.getTime())) return alert('Enter a valid event date and time (IST).');
+    if (new Blob([form.landingHtml || '']).size > MAX_EVENT_HTML_BYTES) return alert('HTML must be 20 MB or smaller.');
+    if (!form.registrationEnabled && !form.landingHtml?.trim()) return alert('Upload or paste HTML for an information-only page.');
+    setSubmitting(true);
 
     const cleanedFeeOptions = rules.map((rule) => ({
       ...rule,
@@ -190,10 +210,10 @@ export default function AdminCreateEventForm() {
 
     const body = {
       ...form,
-      fee: parseFloat(form.fee),
-      date: new Date(form.date),
-      formFields: form.formFields,
-      feeOptions: cleanedFeeOptions.length ? { options: cleanedFeeOptions } : undefined,
+      fee: form.registrationEnabled ? Number(form.fee) : 0,
+      date: eventDate.toISOString(),
+      formFields: form.registrationEnabled ? form.formFields : [],
+      feeOptions: form.registrationEnabled && cleanedFeeOptions.length ? { options: cleanedFeeOptions } : undefined,
     };
 
     try {
@@ -211,6 +231,8 @@ export default function AdminCreateEventForm() {
     } catch (err) {
       console.error(err);
       alert(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -263,6 +285,9 @@ export default function AdminCreateEventForm() {
                 date: ICS_CONFERENCE_TEMPLATE.date,
                 venue: ICS_CONFERENCE_TEMPLATE.venue,
                 fee: ICS_CONFERENCE_TEMPLATE.fee,
+                institute: ICS_CONFERENCE_TEMPLATE.institute,
+                landingHtml: '',
+                registrationEnabled: true,
                 formFields: ICS_CONFERENCE_TEMPLATE.formFields,
               });
               setRules(ICS_CONFERENCE_TEMPLATE.rules);
@@ -281,17 +306,26 @@ export default function AdminCreateEventForm() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <input name="title" placeholder="Title" value={form.title} onChange={handleChange} className="border p-2 w-full rounded-md" required />
         <input name="slug" placeholder="Slug" value={form.slug} onChange={handleChange} className="border p-2 w-full rounded-md" required />
-        <input name="date" type="datetime-local" value={form.date} onChange={handleChange} className="border p-2 w-full rounded-md" required />
+        <label className="block text-sm font-semibold">Event Date &amp; Time (IST)
+          <input name="date" type="datetime-local" value={form.date} onChange={handleChange} onInput={handleChange} className="border p-2 w-full rounded-md mt-1" required />
+        </label>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <input name="venue" placeholder="Venue" value={form.venue} onChange={handleChange} className="border p-2 w-full rounded-md" required />
-          <select name="institute" value={form.institute || 'IMM'} onChange={handleChange} className="border p-2 w-full rounded-md font-bold">
-            <option value="IMM">IMM Gateway (Management & SFX Seminar)</option>
-            <option value="IOP">IOP Gateway (Pharmacy)</option>
-            <option value="ICS">ICS Gateway (Computer Science)</option>
-            <option value="PGDM">PGDM Gateway (AMDC)</option>
+          <select aria-label="Assigned institute and payment gateway" name="institute" value={form.institute} onChange={handleChange} className="border p-2 w-full rounded-md font-bold" required>
+            <option value="">Select institute / gateway</option>
+            {institutes.map(s => <option key={s.code} value={s.code}>{s.code} — {s.name}{s.ready ? '' : ' (payment not configured)'}</option>)}
           </select>
         </div>
-        <input name="fee" type="number" value={form.fee} placeholder="Default Fee" onChange={handleChange} className="border p-2 w-full rounded-md" required />
+        {settingsError && <p role="alert" className="text-red-700 text-sm">{settingsError}</p>}
+        <label className="block text-sm font-semibold">Page purpose
+          <select value={form.registrationEnabled ? 'registration' : 'information'} onChange={e => setForm(p => ({ ...p, registrationEnabled: e.target.value === 'registration' }))} className="block w-full border rounded-md p-2 mt-1">
+            <option value="registration">Event with registration (free or paid)</option>
+            <option value="information">Information page only — no registration or payment</option>
+          </select>
+        </label>
+        <EventHtmlEditor value={form.landingHtml} onChange={landingHtml => setForm(p => ({ ...p, landingHtml }))} />
+        <fieldset disabled={!form.registrationEnabled} hidden={!form.registrationEnabled} className="space-y-4">
+        <input name="fee" type="number" min="0" step="1" value={form.fee ?? ''} placeholder="Default Fee (0 for free registration)" onChange={handleChange} className="border p-2 w-full rounded-md" required />
 
         <div className="border p-4 rounded bg-gray-50 mt-4">
           <h4 className="font-semibold mb-2">Add Form Field</h4>
@@ -505,8 +539,9 @@ export default function AdminCreateEventForm() {
           )}
         </div>
 
-        <button type="submit" className="bg-red-600 text-white px-4 py-2 rounded mt-4">
-          Create Event
+        </fieldset>
+        <button type="submit" disabled={submitting || !!settingsError || !institutes.length} className="bg-red-600 text-white px-4 py-2 rounded mt-4 disabled:opacity-50">
+          {submitting ? 'Creating...' : 'Create Event'}
         </button>
       </form>
     </div>

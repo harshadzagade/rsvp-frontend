@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { CalendarDays, MapPin, Wallet, Users } from 'lucide-react';
 import RegisterForm from '../RegisterForm';
 import EventClosed from '../../components/EventClosed';
+import CustomEventPage from '../../components/CustomEventPage';
 import { API_BASE, handleApiResponse } from '../../config';
 
 const formatDate = (event) => {
@@ -93,6 +94,8 @@ const ConferenceLandingPage = () => {
   if (event.isActive === false) {
     return <EventClosed event={event} />;
   }
+
+  if (event.landingHtml) return <CustomEventPage event={event} />;
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_#fff7ed,_#ffffff_45%,_#f8fafc)] text-slate-900">

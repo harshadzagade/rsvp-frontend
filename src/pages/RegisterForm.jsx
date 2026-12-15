@@ -143,23 +143,31 @@ export default function RegisterForm(props) {
       });
 
       const result = await res.text();
+      if (!res.ok) {
+        let message = 'Registration could not be started. Please contact the organiser or try again.';
+        try { message = JSON.parse(result).error || message; } catch { /* Non-JSON API error. */ }
+        throw new Error(message);
+      }
       if (res.ok && result.includes('<form')) {
         const win = window.open('', '_self');
         win.document.open();
         win.document.write(result);
         win.document.close();
+      } else if (result.includes('/thank-you?free=true')) {
+        navigate(`/thank-you?free=true&slug=${encodeURIComponent(event.slug)}`);
       } else {
-        navigate(`/thank-you?slug=${event.slug}`);
+        throw new Error('Payment could not be started. Please try again.');
       }
     } catch (err) {
       console.error('Error submitting form:', err);
-      alert('Something went wrong while submitting your registration. Please try again.');
+      alert(err.message || 'Something went wrong while submitting your registration. Please try again.');
     }
   };
 
   if (loading) return <div className="p-6 text-center text-brand-700 animate-pulse">Loading event details...</div>;
   if (!event) return <div className="p-6 text-center text-red-600 animate-fade">{error || 'Event not found.'}</div>;
   if (event.isActive === false) return <EventClosed event={event} />;
+  if (event.registrationEnabled === false) return <div className="p-6 text-center">This is an information-only event. Registration is not available.</div>;
 
   return (
     <motion.div

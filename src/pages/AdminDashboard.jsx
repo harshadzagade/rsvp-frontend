@@ -4,6 +4,8 @@ import { saveAs } from 'file-saver';
 import * as XLSX from 'xlsx';
 import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
+import EventHtmlEditor from '../components/EventHtmlEditor';
+import AdminAuditLog from '../components/AdminAuditLog';
 import {
   Link2, Power, Edit3, CheckCircle, XCircle, Copy, Plus, Trash2, X, Eye, EyeOff,
   Settings, Users, ShieldCheck, Key, Mail, MessageSquare, Save, Check, UserPlus,
@@ -726,10 +728,17 @@ export default function AdminDashboard() {
   };
 
   // Open Edit Event Modal
-  const handleOpenEditModal = (event) => {
+  const handleOpenEditModal = async (event) => {
+    try {
+      const response = await axios.get(`/api/events/${event.id}`);
+      event = response.data;
+    } catch {
+      Swal.fire({ icon: 'error', title: 'Event could not be loaded', text: 'Please try again.' });
+      return;
+    }
     setEditingEvent({
       ...event,
-      institute: event.institute || inferInstitute(event.title, event.slug, event.venue),
+      institute: event.institute || '',
       formFields: Array.isArray(event.formFields) ? JSON.parse(JSON.stringify(event.formFields)) : [],
     });
   };
@@ -769,6 +778,8 @@ export default function AdminDashboard() {
           institute: editingEvent.institute,
           isActive: editingEvent.isActive,
           formFields: editingEvent.formFields,
+          landingHtml: editingEvent.landingHtml || null,
+          registrationEnabled: editingEvent.registrationEnabled !== false,
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -1047,7 +1058,10 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await axios.post('/api/admin/logout', {}, { headers: { Authorization: `Bearer ${localStorage.getItem('admin_token')}` } });
+    } catch { console.error('Logout activity could not be recorded.'); }
     localStorage.removeItem('admin_token');
     localStorage.removeItem('admin_user');
     localStorage.removeItem('role');
@@ -1099,17 +1113,17 @@ export default function AdminDashboard() {
 
   const selectedPreviewEvent = useMemo(() => {
     if (templatePreviewEventId) {
-      return events.find(e => e.id.toString() === templatePreviewEventId) || null;
+      return eventsForActiveSetting.find(e => e.id.toString() === templatePreviewEventId) || eventsForActiveSetting[0] || null;
     }
     return eventsForActiveSetting[0] || null;
   }, [events, templatePreviewEventId, eventsForActiveSetting]);
 
   const samplePreviewData = useMemo(() => ({
     name: 'Rahul Sharma',
-    eventName: selectedPreviewEvent ? selectedPreviewEvent.title : (activeSettingCode === 'IMM' ? 'SFX & Prosthetic Make-up Seminar' : `${activeSettingCode} National Conference 2026`),
+    eventName: selectedPreviewEvent?.title || 'Select an event for preview',
     date: selectedPreviewEvent?.date ? new Date(selectedPreviewEvent.date).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST' : 'Date not configured',
-    venue: selectedPreviewEvent?.venue || 'MET Convention Centre, Bandra West, Mumbai',
-    amount: selectedPreviewEvent?.fee ? String(selectedPreviewEvent.fee) : '2000',
+    venue: selectedPreviewEvent?.venue || 'Venue not configured',
+    amount: selectedPreviewEvent?.fee !== undefined ? String(selectedPreviewEvent.fee) : '-',
     txnid: 'TXN982341',
     instituteName: activeSettingObj.instituteName || activeSettingCode,
   }), [selectedPreviewEvent, activeSettingCode, activeSettingObj.instituteName]);
@@ -1124,7 +1138,7 @@ export default function AdminDashboard() {
       .replace(/\{confName\}/g, samplePreviewData.eventName)
       .replace(/\{date\}/g, samplePreviewData.date)
       .replace(/\{venue\}/g, samplePreviewData.venue)
-      .replace(/\{amount\}/g, samplePreviewData.amount)
+      .replace(/\{amount\}/g, samplePreviewData.amount === '0' ? 'Free' : `Rs. ${samplePreviewData.amount}`)
       .replace(/\{txnid\}/g, samplePreviewData.txnid)
       .replace(/\{instituteName\}/g, samplePreviewData.instituteName);
   };
@@ -1243,11 +1257,15 @@ export default function AdminDashboard() {
                     >
                       <span className="flex items-center gap-2.5">
                         <Users className="w-4 h-4 text-blue-400" />
-                        <span>User Logins & Access</span>
+                      <span>User Logins & Access</span>
                       </span>
                       <span className="rounded-full bg-blue-500/20 text-blue-300 px-2 py-0.5 text-xs font-bold">
                         {usersList.length}
                       </span>
+                    </button>
+                    <button onClick={() => setActiveView('audit')}
+                      className={`mt-1.5 w-full rounded-2xl px-4 py-2.5 text-left text-sm font-medium transition ${activeView === 'audit' ? 'bg-white text-slate-900 font-bold shadow-md' : 'bg-slate-800/60 text-slate-200 hover:bg-slate-800'}`}>
+                      Activity Logs
                     </button>
                   </div>
 
@@ -1273,6 +1291,7 @@ export default function AdminDashboard() {
 
         {/* Main Content Area */}
         <main className="min-w-0 flex-1 space-y-6">
+          {isSuperAdmin && activeView === 'audit' && <AdminAuditLog />}
 
           {/* Filter Bar (Visible in overview, status-board, rsvps, events) */}
           {['overview', 'status-board', 'rsvps', 'events'].includes(activeView) && (
@@ -1671,6 +1690,9 @@ export default function AdminDashboard() {
                   {/* SUB-TAB 2: EMAIL TEMPLATE DESIGNER & LIVE PREVIEW */}
                   {settingSubTab === 'template' && (
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                      <div className="lg:col-span-12 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+                        <strong>Shared {activeSettingCode} email template.</strong> Saving changes applies to all {eventsForActiveSetting.length} events assigned to {activeSettingCode}. Selecting an event below changes preview data only.
+                      </div>
                       
                       {/* Left Column: Template Form Controls (5 cols) */}
                       <div className="lg:col-span-5 space-y-5">
@@ -1686,7 +1708,7 @@ export default function AdminDashboard() {
                             </span>
                           </div>
                           <p className="text-[11px] text-slate-500">
-                            Select an event to preview and configure this email template for:
+                            Select an event for preview data only:
                           </p>
                           {eventsForActiveSetting.length > 0 ? (
                             <div className="pt-1">
@@ -1936,7 +1958,7 @@ export default function AdminDashboard() {
                           <div className="bg-slate-800/90 px-5 py-3 border-b border-slate-700 text-slate-300 text-xs space-y-1">
                             <div className="flex items-center gap-2">
                               <span className="font-semibold text-slate-400 w-16">From:</span>
-                              <span className="text-white font-mono">{activeSettingObj.emailUser || 'mdp_imm@met.edu'}</span>
+                              <span className="text-white font-mono">{activeSettingObj.emailUser || 'Default server SMTP sender'}</span>
                             </div>
                             <div className="flex items-center gap-2">
                               <span className="font-semibold text-slate-400 w-16">To:</span>
@@ -1951,7 +1973,7 @@ export default function AdminDashboard() {
                             <div className="flex items-start gap-2 pt-1 border-t border-slate-700/60 mt-1">
                               <span className="font-semibold text-slate-400 w-16">Subject:</span>
                               <span className="text-emerald-300 font-bold">
-                                {renderPreviewText(activeSettingObj.emailSubject, 'Registration & Payment Confirmed - {eventName}')}
+                                {renderPreviewText(activeSettingObj.emailSubject, 'Registration Acknowledgment: {eventName}')}
                               </span>
                             </div>
                           </div>
@@ -1969,7 +1991,7 @@ export default function AdminDashboard() {
                                   {activeSettingObj.instituteName || activeSettingCode}
                                 </p>
                                 <h1 className="text-xl sm:text-2xl font-extrabold mt-1">
-                                  {renderPreviewText(activeSettingObj.emailHeading, '🎉 Registration Confirmed!')}
+                                  {renderPreviewText(activeSettingObj.emailHeading, 'Registration Acknowledgment')}
                                 </h1>
                               </div>
 
@@ -1980,7 +2002,7 @@ export default function AdminDashboard() {
                                 <div className="whitespace-pre-line text-slate-800 text-[13px] bg-slate-50/70 p-4 rounded-xl border border-slate-100 font-sans">
                                   {renderPreviewText(
                                     activeSettingObj.emailBody,
-                                    `Dear {name},\n\nThank you for registering for {eventName}! Your registration and payment of Rs. {amount} have been successfully verified.\n\nWe look forward to welcoming you to the session.`
+                                    `Thank you for registering for {eventName}. We have successfully received your registration details.`
                                   )}
                                 </div>
 
@@ -2598,7 +2620,7 @@ export default function AdminDashboard() {
                             setSettingSubTab('template');
                           }}
                           className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1 transition"
-                          title="Customize email template for this event"
+                          title="Edit the shared email template for this institute"
                         >
                           <Mail className="w-3.5 h-3.5 text-amber-600" />
                           <span>Email Template</span>
@@ -2682,10 +2704,11 @@ export default function AdminDashboard() {
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Assigned Institute Gateway</label>
                   <select
-                    value={editingEvent.institute || 'IMM'}
+                    value={editingEvent.institute || ''}
                     onChange={(e) => setEditingEvent(p => ({ ...p, institute: e.target.value }))}
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold"
                   >
+                    <option value="">Select institute / gateway</option>
                     {availableInstituteCodes.map(code => (
                       <option key={code} value={code}>🏛️ {code} Gateway</option>
                     ))}
@@ -2696,6 +2719,7 @@ export default function AdminDashboard() {
                   <input
                     type="number"
                     value={editingEvent.fee}
+                    disabled={editingEvent.registrationEnabled === false}
                     onChange={(e) => setEditingEvent(p => ({ ...p, fee: Number(e.target.value) }))}
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-900"
                   />
@@ -2739,8 +2763,18 @@ export default function AdminDashboard() {
                 />
               </div>
 
+              <label className="block text-sm font-semibold">Page purpose
+                <select value={editingEvent.registrationEnabled === false ? 'information' : 'registration'}
+                  onChange={e => setEditingEvent(p => ({ ...p, registrationEnabled: e.target.value === 'registration' }))}
+                  className="block w-full mt-1 rounded-xl border border-slate-300 p-2">
+                  <option value="registration">Event with registration (free or paid)</option>
+                  <option value="information">Information page only — no registration or payment</option>
+                </select>
+              </label>
+              <EventHtmlEditor value={editingEvent.landingHtml || ''} onChange={landingHtml => setEditingEvent(p => ({ ...p, landingHtml }))} />
+
               {/* Dynamic form fields editor */}
-              <div className="pt-3 border-t">
+              <div hidden={editingEvent.registrationEnabled === false} className="pt-3 border-t">
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Dynamic Registration Form Fields</h4>
                   <button
@@ -2815,14 +2849,14 @@ export default function AdminDashboard() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Mail className="w-4 h-4 text-amber-700" />
-                    <span className="text-xs font-bold text-slate-800">Confirmation Email & Template</span>
+                    <span className="text-sm font-bold text-slate-800">Shared Confirmation Email Template</span>
                   </div>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900 font-mono">
-                    {editingEvent.institute || 'IMM'} Template
+                    {editingEvent.institute || 'Unassigned'} — Institute-wide
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-600 leading-relaxed">
-                  Upon registration, participants receive the automated confirmation email configured under <strong>{editingEvent.institute || 'IMM'}</strong>. Event name (<code>{'{eventName}'}</code>), date, venue, and fee are dynamically included.
+                  This template is shared by <strong>all {editingEvent.institute || 'assigned institute'} events</strong>. Editing it changes confirmation emails for every event under this institute. Each registration supplies its own event name, date, venue and amount. {editingEvent.registrationEnabled === false && 'This information-only page does not send registration emails.'}
                 </p>
                 {isSuperAdmin && (
                   <button
@@ -2839,7 +2873,7 @@ export default function AdminDashboard() {
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 hover:text-amber-900 bg-white px-3 py-1.5 rounded-xl border border-amber-300 shadow-2xs hover:bg-amber-50 transition"
                   >
                     <Palette className="w-3.5 h-3.5 text-amber-600" />
-                    Customize {editingEvent.institute || 'IMM'} Email Template & Live Preview &rarr;
+                    Edit Shared {editingEvent.institute || ''} Email Template
                   </button>
                 )}
               </div>
