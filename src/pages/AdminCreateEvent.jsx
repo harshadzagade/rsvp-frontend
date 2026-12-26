@@ -99,6 +99,7 @@ export default function AdminCreateEventForm() {
     title: '',
     slug: '',
     date: '',
+    endDate: '',
     venue: '',
     audienceHeading: '',
     audienceDetails: '',
@@ -201,6 +202,9 @@ export default function AdminCreateEventForm() {
     const dateValue = e.currentTarget.elements.namedItem('date').value;
     const eventDate = new Date(`${dateValue}+05:30`);
     if (!Number.isFinite(eventDate.getTime())) return alert('Enter a valid event date and time (IST).');
+    const endValue = e.currentTarget.elements.namedItem('endDate').value;
+    const endDate = endValue ? new Date(`${endValue}+05:30`) : null;
+    if (endDate && (!Number.isFinite(endDate.getTime()) || endDate < eventDate)) return alert('To date and time must be on or after From date and time.');
     if (new Blob([form.landingHtml || '']).size > MAX_EVENT_HTML_BYTES) return alert('HTML must be 20 MB or smaller.');
     if (!form.registrationEnabled && !form.landingHtml?.trim()) return alert('Upload or paste HTML for an information-only page.');
     setSubmitting(true);
@@ -217,6 +221,7 @@ export default function AdminCreateEventForm() {
       ...form,
       fee: form.registrationEnabled ? Number(form.fee) : 0,
       date: eventDate.toISOString(),
+      endDate: endDate?.toISOString() || null,
       formFields: form.registrationEnabled ? form.formFields : [],
       feeOptions: form.registrationEnabled && cleanedFeeOptions.length ? { options: cleanedFeeOptions } : undefined,
     };
@@ -288,6 +293,7 @@ export default function AdminCreateEventForm() {
                 title: ICS_CONFERENCE_TEMPLATE.title,
                 slug: ICS_CONFERENCE_TEMPLATE.slug,
                 date: ICS_CONFERENCE_TEMPLATE.date,
+                endDate: '',
                 venue: ICS_CONFERENCE_TEMPLATE.venue,
                 audienceHeading: '',
                 audienceDetails: '',
@@ -314,8 +320,12 @@ export default function AdminCreateEventForm() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <input name="title" placeholder="Title" value={form.title} onChange={handleChange} className="border p-2 w-full rounded-md" required />
         <input name="slug" placeholder="Slug" value={form.slug} onChange={handleChange} className="border p-2 w-full rounded-md" required />
-        <label className="block text-sm font-semibold">Event Date &amp; Time (IST)
+        <label className="block text-sm font-semibold">From date &amp; time (IST)
           <input name="date" type="datetime-local" value={form.date} onChange={handleChange} onInput={handleChange} className="border p-2 w-full rounded-md mt-1" required />
+        </label>
+        <label className="block text-sm font-semibold">To date &amp; time (IST, optional)
+          <input name="endDate" type="datetime-local" value={form.endDate} min={form.date || undefined} onChange={handleChange} onInput={handleChange} className="border p-2 w-full rounded-md mt-1" />
+          <span className="block mt-1 text-sm font-normal text-slate-500">Leave blank for a single date. Fill in both dates to display a range.</span>
         </label>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <input name="venue" placeholder="Venue" value={form.venue} onChange={handleChange} className="border p-2 w-full rounded-md" required />

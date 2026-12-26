@@ -5,10 +5,12 @@ import RegisterForm from '../RegisterForm';
 import EventClosed from '../../components/EventClosed';
 import CustomEventPage, { loadEventMetadata } from '../../components/CustomEventPage';
 import EventPageSkeleton from '../../components/EventPageSkeleton';
+import { formatEventDateRange } from '../../data/eventDates';
 
 const formatDate = (event) => {
   const value = event?.date;
   if (!value) return 'Date to be announced';
+  if (event.endDate) return formatEventDateRange(value, event.endDate);
   const slug = String(event?.slug || '').toLowerCase();
 
   if (slug === 'iop-fdp') {
@@ -21,11 +23,7 @@ const formatDate = (event) => {
     return '3rd - 4th September 2026';
   }
 
-  return new Date(value).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  return formatEventDateRange(value);
 };
 
 const inferAudience = (fields = []) => {
@@ -130,7 +128,7 @@ const ConferenceLandingPage = () => {
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
               <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                <div className="flex items-center gap-2 text-slate-300"><CalendarDays className="h-4 w-4" /> Date</div>
+                <div className="flex items-center gap-2 text-slate-300"><CalendarDays className="h-4 w-4" /> {event.endDate ? 'Date & Time (IST)' : 'Date'}</div>
                 <p className="mt-2 text-lg font-semibold text-white">{formatDate(event)}</p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/5 p-4">

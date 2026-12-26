@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEventRequestLoader } from '../src/data/eventRequests.js';
+import { formatEventDateRange } from '../src/data/eventDates.js';
+
+test('event ranges use IST across midnight, same-day events and month/year boundaries', () => {
+  const range = formatEventDateRange('2026-12-31T20:00:00Z', '2027-01-02T06:30:00Z');
+  assert.ok(range.includes('1 January 2027')); assert.ok(range.includes('2 January 2027')); assert.ok(range.includes('IST'));
+  const sameDay = formatEventDateRange('2027-01-19T05:30:00Z', '2027-01-19T06:30:00Z');
+  assert.ok(sameDay.includes('11:00')); assert.ok(sameDay.includes('12:00'));
+  assert.equal(formatEventDateRange('2027-01-19T05:30:00Z', null), '19 January 2027');
+});
 
 test('concurrent requests for the same event share one network request', async () => {
   let calls = 0;

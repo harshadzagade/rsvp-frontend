@@ -9,6 +9,7 @@ import AdminAuditLog from '../components/AdminAuditLog';
 import EventEmailTemplateEditor from '../components/EventEmailTemplateEditor';
 import EventEmailTemplateManager from '../components/EventEmailTemplateManager';
 import EventAudienceEditor from '../components/EventAudienceEditor';
+import { formatEventDateRange } from '../data/eventDates';
 import {
   Link2, Power, Edit3, CheckCircle, XCircle, Copy, Plus, Trash2, X, Eye, EyeOff,
   Settings, Users, ShieldCheck, Key, Mail, MessageSquare, Save, Check, UserPlus,
@@ -747,9 +748,19 @@ export default function AdminDashboard() {
   };
 
   // Save Event Edit
+  const updateEventDate = (field, value) => {
+    const parsed = value ? new Date(`${value}+05:30`) : null;
+    if (parsed && !Number.isFinite(parsed.getTime())) return;
+    setEditingEvent(p => ({ ...p, [field]: parsed?.toISOString() || null }));
+  };
+
   const handleSaveEventEdit = async (e) => {
     e.preventDefault();
     if (!editingEvent) return;
+    if (editingEvent.endDate && new Date(editingEvent.endDate) < new Date(editingEvent.date)) {
+      Swal.fire({ icon: 'error', title: 'Invalid date range', text: 'To date and time must be on or after From date and time.' });
+      return;
+    }
 
     const token = localStorage.getItem('admin_token');
     const newFee = Number(editingEvent.fee !== undefined ? editingEvent.fee : 0);
@@ -780,6 +791,7 @@ export default function AdminDashboard() {
           fee: newFee,
           feeOptions: updatedFeeOptions,
           date: editingEvent.date,
+          endDate: editingEvent.endDate || null,
           institute: editingEvent.institute,
           isActive: editingEvent.isActive,
           formFields: editingEvent.formFields,
@@ -1007,7 +1019,7 @@ export default function AdminDashboard() {
       const exportData = filteredRsvps.map((rsvp) => {
         const title = rsvp.event?.title || 'Unknown Event';
         const venue = rsvp.event?.venue || '-';
-        const eventDate = rsvp.event?.date ? new Date(rsvp.event.date).toLocaleDateString() : '-';
+        const eventDate = rsvp.event?.date ? formatEventDateRange(rsvp.event.date, rsvp.event.endDate) : '-';
         const institute = inferInstitute(title, rsvp.event?.slug || '', venue, rsvp.event?.institute);
         const name = getRsvpName(rsvp);
         const email = getRsvpEmail(rsvp);
@@ -1893,6 +1905,7 @@ export default function AdminDashboard() {
                         <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
                           <p><span className="font-semibold text-slate-800">Fee:</span> {event.fee ? `Rs. ${event.fee}` : 'Free'}</p>
                           <p><span className="font-semibold text-slate-800">Venue:</span> {event.venue || 'MET Campus'}</p>
+                          <p><span className="font-semibold text-slate-800">Date:</span> {formatEventDateRange(event.date, event.endDate)}</p>
                           <p><span className="font-semibold text-slate-800">Form Fields:</span> {Array.isArray(event.formFields) ? event.formFields.length : 0} configured</p>
                         </div>
                       </div>
@@ -2322,18 +2335,26 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <label htmlFor="edit-event-date" className="block text-sm font-bold text-slate-700 mb-1">Event Date &amp; Time (IST)</label>
+                <label htmlFor="edit-event-date" className="block text-sm font-bold text-slate-700 mb-1">From date &amp; time (IST)</label>
                 <input
                   id="edit-event-date"
                   type="datetime-local"
                   value={toISTDateTimeInput(editingEvent.date)}
-                  onChange={(e) => setEditingEvent(p => ({
-                    ...p,
-                    date: e.target.value ? new Date(`${e.target.value}+05:30`).toISOString() : '',
-                  }))}
+                  onChange={e => updateEventDate('date', e.target.value)}
+                  onInput={e => updateEventDate('date', e.target.value)}
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-medium"
                   required
                 />
+              </div>
+
+              <div>
+                <label htmlFor="edit-event-end-date" className="block text-sm font-bold text-slate-700 mb-1">To date &amp; time (IST, optional)</label>
+                <input id="edit-event-end-date" name="endDate" type="datetime-local"
+                  value={toISTDateTimeInput(editingEvent.endDate)} min={toISTDateTimeInput(editingEvent.date) || undefined}
+                  onChange={e => updateEventDate('endDate', e.target.value)}
+                  onInput={e => updateEventDate('endDate', e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-medium" />
+                <p className="mt-1 text-sm text-slate-500">Leave blank for a single date.</p>
               </div>
 
               <div>
