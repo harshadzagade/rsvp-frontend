@@ -103,9 +103,9 @@ const GRADES = [
   'Grade 12'
 ];
 
-export default function MRVMUNRegistration() {
-  const [event, setEvent] = useState(null);
-  const [loading, setLoading] = useState(true);
+export default function MRVMUNRegistration({ initialEvent = null }) {
+  const [event, setEvent] = useState(initialEvent);
+  const [loading, setLoading] = useState(!initialEvent);
   const [submitting, setSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -128,6 +128,7 @@ export default function MRVMUNRegistration() {
   const formattedFee = isFree ? 'Free' : `₹${currentFee.toLocaleString('en-IN')}`;
 
   useEffect(() => {
+    if (initialEvent) return;
     // Fetch event details by slug
     fetch(`${API_BASE}/events/slug/mrv-mun`)
       .then(async (res) => {
@@ -148,7 +149,7 @@ export default function MRVMUNRegistration() {
         console.error('Error fetching event:', err);
         setLoading(false);
       });
-  }, []);
+  }, [initialEvent]);
 
   const handleChange = (name, value) => {
     setFormData((prev) => ({ ...prev, [name]: value }));

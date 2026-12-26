@@ -17,13 +17,19 @@ export default function RegisterForm(props) {
 
   const eventId = props?.eventId || paramEventId;
 
-  const [event, setEvent] = useState(null);
-  const [formData, setFormData] = useState({});
+  const [event, setEvent] = useState(props?.initialEvent || null);
+  const [formData, setFormData] = useState(() => Object.fromEntries((props?.initialEvent?.formFields || []).map(f => [f.name, ''])));
   const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!props?.initialEvent);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (props?.initialEvent) {
+      setEvent(props.initialEvent);
+      setFormData(Object.fromEntries((props.initialEvent.formFields || []).map(f => [f.name, ''])));
+      setLoading(false);
+      return;
+    }
     if (!eventId) return;
 
     fetch(`${API_BASE}/events/${eventId}`)
@@ -46,7 +52,7 @@ export default function RegisterForm(props) {
         setLoading(false);
         setEvent(null);
       });
-  }, [eventId]);
+  }, [eventId, props?.initialEvent]);
 
   const handleChange = (name, value) => {
     setFormData((prev) => ({ ...prev, [name]: value }));

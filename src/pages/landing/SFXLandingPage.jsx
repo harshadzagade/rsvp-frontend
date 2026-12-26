@@ -9,11 +9,11 @@ import KryolanLogo from '../../assets/Kryolan-Logo.jpg';
 import METLogo from '../../assets/MET_College_in_Mumbai_logo.png';
 import SFXBanner from '../../assets/IMM-SFX-post-1200x1200.png';
 
-export default function SFXLandingPage() {
+export default function SFXLandingPage({ initialEvent = null }) {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const [event, setEvent] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [event, setEvent] = useState(initialEvent);
+  const [loading, setLoading] = useState(!initialEvent);
   const [showIntro, setShowIntro] = useState(true);
 
   // Auto dismiss makeup brush stroke intro after 2.5 seconds
@@ -72,6 +72,7 @@ export default function SFXLandingPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    if (initialEvent) return;
     const activeSlug = slug || 'imm-sfx-seminar';
     fetch(`${API_BASE}/events/slug/${activeSlug}`)
       .then(handleApiResponse)
@@ -89,7 +90,7 @@ export default function SFXLandingPage() {
         });
         setLoading(false);
       });
-  }, [slug]);
+  }, [slug, initialEvent]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;

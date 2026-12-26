@@ -117,9 +117,9 @@ const createEmptyDelegate = (index) => ({
   committeeChoice2: ''
 });
 
-export default function MRVMUNDelegationRegistration() {
-  const [event, setEvent] = useState(null);
-  const [loading, setLoading] = useState(true);
+export default function MRVMUNDelegationRegistration({ initialEvent = null }) {
+  const [event, setEvent] = useState(initialEvent);
+  const [loading, setLoading] = useState(!initialEvent);
   const [submitting, setSubmitting] = useState(false);
   const [showAgendas, setShowAgendas] = useState(false);
 
@@ -152,6 +152,7 @@ export default function MRVMUNDelegationRegistration() {
   const formattedTotalFee = isFree ? 'Free' : `₹${totalAmount.toLocaleString('en-IN')}`;
 
   useEffect(() => {
+    if (initialEvent) return;
     // Fetch event details by slug
     fetch(`${API_BASE}/events/slug/mrv-mun-delegation`)
       .then(async (res) => {
@@ -172,7 +173,7 @@ export default function MRVMUNDelegationRegistration() {
         console.error('Error fetching event:', err);
         setLoading(false);
       });
-  }, []);
+  }, [initialEvent]);
 
   const handleSchoolChange = (name, value) => {
     setSchoolData((prev) => ({ ...prev, [name]: value }));

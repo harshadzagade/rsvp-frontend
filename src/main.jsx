@@ -1,31 +1,38 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
+import EventPageSkeleton from './components/EventPageSkeleton';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
-import AdminDashboard from './pages/AdminDashboard';
-import EventLanding from './pages/EventLanding';
-import RegisterForm from './pages/RegisterForm';
-import NotFoundPage from './pages/NotFoundPage';
-import AdminLogin from './pages/AdminLogin';
-import AdminCreateEvent from './pages/AdminCreateEvent';
-import { ThankYouPage, PaymentFailedPage } from './pages/ThankYouAndFailurePages';
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const EventLanding = lazy(() => import('./pages/EventLanding'));
+const RegisterForm = lazy(() => import('./pages/RegisterForm'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const AdminLogin = lazy(() => import('./pages/AdminLogin'));
+const AdminCreateEvent = lazy(() => import('./pages/AdminCreateEvent'));
+const ThankYouPage = lazy(() => import('./pages/ThankYouAndFailurePages').then(module => ({ default: module.ThankYouPage })));
+const PaymentFailedPage = lazy(() => import('./pages/ThankYouAndFailurePages').then(module => ({ default: module.PaymentFailedPage })));
 
-import IMMLandingPage from './pages/landing/IMMLandingPage';
-import ConferenceLandingPage from './pages/landing/ConferenceLandingPage';
-import SFXLandingPage from './pages/landing/SFXLandingPage';
-import SFXOnlineDemoPage from './pages/landing/SFXOnlineDemoPage';
+const ConferenceLandingPage = lazy(() => import('./pages/landing/ConferenceLandingPage'));
+const SFXLandingPage = lazy(() => import('./pages/landing/SFXLandingPage'));
+const SFXOnlineDemoPage = lazy(() => import('./pages/landing/SFXOnlineDemoPage'));
 import { ConfiguredEventRoute } from './components/CustomEventPage';
-import FeeReceipt from './pages/FeeReceipt';
-import MRVMUNRegistration from './pages/MRVMUNRegistration';
-import MRVMUNDelegationRegistration from './pages/MRVMUNDelegationRegistration';
-import PGDMHRConclave from './pages/landing/PGDMHRConclave';
-import PGDMAlumniMeet from './pages/landing/PGDMALUMNIMEET';
+const FeeReceipt = lazy(() => import('./pages/FeeReceipt'));
+const MRVMUNRegistration = lazy(() => import('./pages/MRVMUNRegistration'));
+const MRVMUNDelegationRegistration = lazy(() => import('./pages/MRVMUNDelegationRegistration'));
+const PGDMHRConclave = lazy(() => import('./pages/landing/PGDMHRConclave'));
+const PGDMAlumniMeet = lazy(() => import('./pages/landing/PGDMALUMNIMEET'));
+
+// Existing tabs can reference an old lazy chunk after a deployment.
+window.addEventListener('vite:preloadError', event => {
+  event.preventDefault();
+  window.location.reload();
+});
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
-      <Routes>
+      <Suspense fallback={<EventPageSkeleton />}><Routes>
         <Route path="/" element={<EventLanding />} />
         <Route path="/register/:eventId" element={<RegisterForm />} />
         <Route path="/thank-you" element={<ThankYouPage />} />
@@ -54,7 +61,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         {/* Important: Catch-all slug route should go LAST */}
         <Route path="/:slug" element={<ConferenceLandingPage />} />
         <Route path="/conference-landing" element={<ConferenceLandingPage />} />
-      </Routes>
+      </Routes></Suspense>
     </BrowserRouter>
   </React.StrictMode>,
 );

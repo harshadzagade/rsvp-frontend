@@ -8,7 +8,7 @@ import KryolanLogo from '../../assets/Kryolan-Logo.jpg';
 import METLogo from '../../assets/MET_College_in_Mumbai_logo.png';
 import SFXBanner from '../../assets/sfx-online-demo.jpeg';
 
-export default function SFXOnlineDemoPage() {
+export default function SFXOnlineDemoPage({ initialEvent = null }) {
   useEffect(() => {
     const previousTitle = document.title;
     document.title = 'Online Demo Session for SFX | MET';
@@ -16,8 +16,8 @@ export default function SFXOnlineDemoPage() {
   }, []);
   const slug = 'imm-sfx-onlinedemo';
 
-  const [event, setEvent] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [event, setEvent] = useState(initialEvent);
+  const [loading, setLoading] = useState(!initialEvent);
   const [loadError, setLoadError] = useState('');
   const [submitError, setSubmitError] = useState('');
   // Meta Pixel Initialization for SFX Online Demo (ID: 1652187266507100)
@@ -68,6 +68,7 @@ export default function SFXOnlineDemoPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    if (initialEvent) return;
     const activeSlug = slug || 'imm-sfx-onlinedemo';
     fetch(`${API_BASE}/events/slug/${activeSlug}`)
       .then(handleApiResponse)
@@ -80,7 +81,7 @@ export default function SFXOnlineDemoPage() {
         setLoadError('Registration is temporarily unavailable. Please try again later or contact communications@met.edu.');
         setLoading(false);
       });
-  }, [slug]);
+  }, [slug, initialEvent]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;

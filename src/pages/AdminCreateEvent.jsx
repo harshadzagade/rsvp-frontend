@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { API_BASE, handleApiResponse } from '../config';
 import EventEmailTemplateEditor from '../components/EventEmailTemplateEditor';
 import EventHtmlEditor, { MAX_EVENT_HTML_BYTES } from '../components/EventHtmlEditor';
+import EventAudienceEditor from '../components/EventAudienceEditor';
 
 
 const ICS_CONFERENCE_TEMPLATE = {
@@ -99,6 +100,8 @@ export default function AdminCreateEventForm() {
     slug: '',
     date: '',
     venue: '',
+    audienceHeading: '',
+    audienceDetails: '',
     fee: '',
     institute: '',
     landingHtml: '',
@@ -286,6 +289,8 @@ export default function AdminCreateEventForm() {
                 slug: ICS_CONFERENCE_TEMPLATE.slug,
                 date: ICS_CONFERENCE_TEMPLATE.date,
                 venue: ICS_CONFERENCE_TEMPLATE.venue,
+                audienceHeading: '',
+                audienceDetails: '',
                 fee: ICS_CONFERENCE_TEMPLATE.fee,
                 institute: ICS_CONFERENCE_TEMPLATE.institute,
                 landingHtml: '',
@@ -327,6 +332,7 @@ export default function AdminCreateEventForm() {
           </select>
         </label>
         <EventHtmlEditor value={form.landingHtml} onChange={landingHtml => setForm(p => ({ ...p, landingHtml }))} />
+        <EventAudienceEditor value={form} onChange={changes => setForm(p => ({ ...p, ...changes }))} />
         {form.registrationEnabled && <EventEmailTemplateEditor value={form.emailTemplate} onChange={emailTemplate => setForm(p => ({ ...p, emailTemplate }))} />}
         <fieldset disabled={!form.registrationEnabled} hidden={!form.registrationEnabled} className="space-y-4">
         <input name="fee" type="number" min="0" step="1" value={form.fee ?? ''} placeholder="Default Fee (0 for free registration)" onChange={handleChange} className="border p-2 w-full rounded-md" required />

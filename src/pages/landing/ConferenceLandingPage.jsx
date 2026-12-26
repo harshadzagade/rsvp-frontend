@@ -3,8 +3,8 @@ import { useParams } from 'react-router-dom';
 import { CalendarDays, MapPin, Wallet, Users } from 'lucide-react';
 import RegisterForm from '../RegisterForm';
 import EventClosed from '../../components/EventClosed';
-import CustomEventPage from '../../components/CustomEventPage';
-import { API_BASE, handleApiResponse } from '../../config';
+import CustomEventPage, { loadEventMetadata } from '../../components/CustomEventPage';
+import EventPageSkeleton from '../../components/EventPageSkeleton';
 
 const formatDate = (event) => {
   const value = event?.date;
@@ -68,23 +68,29 @@ const ConferenceLandingPage = () => {
   const { slug } = useParams();
 
   useEffect(() => {
-    fetch(`${API_BASE}/events/slug/${slug}`)
-      .then(handleApiResponse)
+    let active = true;
+    setLoading(true);
+    setLoadError('');
+    loadEventMetadata(slug)
       .then((data) => {
+        if (!active) return;
         setEvent(data);
         setLoading(false);
       })
       .catch((err) => {
+        if (!active) return;
         console.error(`Failed to load event: ${slug}`, err);
+        setEvent(null);
         setLoadError('We could not load this event right now. Please check the link or try again later.');
         setLoading(false);
       });
+    return () => { active = false; };
   }, [slug]);
 
   const feeRows = useMemo(() => buildFeeRows(event), [event]);
 
-  if (loading) {
-    return <div className="p-10 text-center text-red-600">Loading event details...</div>;
+  if (loading || (event && event.slug !== slug)) {
+    return <EventPageSkeleton />;
   }
 
   if (!event) {
@@ -95,7 +101,7 @@ const ConferenceLandingPage = () => {
     return <EventClosed event={event} />;
   }
 
-  if (event.landingHtml) return <CustomEventPage event={event} />;
+  if (event.hasCustomHtml || event.landingHtml) return <CustomEventPage event={event} />;
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_#fff7ed,_#ffffff_45%,_#f8fafc)] text-slate-900">
@@ -138,8 +144,8 @@ const ConferenceLandingPage = () => {
               </div> */}
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4 mt-5">
-                <div className="flex items-center gap-2 text-slate-300"><Users className="h-4 w-4" /> Audience</div>
-                <p className="mt-2 text-lg font-semibold text-white">{inferAudience(event.formFields)}</p>
+                <div className="flex items-center gap-2 text-slate-300"><Users className="h-4 w-4" /> {event.audienceHeading?.trim() || 'Audience'}</div>
+                <p className="mt-2 whitespace-pre-wrap break-words text-lg font-semibold text-white">{event.audienceDetails?.trim() || inferAudience(event.formFields)}</p>
               </div>
           </div>
 
@@ -150,7 +156,7 @@ const ConferenceLandingPage = () => {
             <p className="text-xs uppercase tracking-[0.3em] text-red-600">Registration Form</p>
             <h3 className="mt-2 text-2xl font-bold text-slate-900">Complete your registration</h3>
           </div>
-          <RegisterForm eventId={event.id.toString()} />
+          <RegisterForm eventId={event.id.toString()} initialEvent={event} />
         </section>
       </main>
     </div>

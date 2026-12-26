@@ -8,6 +8,7 @@ import EventHtmlEditor from '../components/EventHtmlEditor';
 import AdminAuditLog from '../components/AdminAuditLog';
 import EventEmailTemplateEditor from '../components/EventEmailTemplateEditor';
 import EventEmailTemplateManager from '../components/EventEmailTemplateManager';
+import EventAudienceEditor from '../components/EventAudienceEditor';
 import {
   Link2, Power, Edit3, CheckCircle, XCircle, Copy, Plus, Trash2, X, Eye, EyeOff,
   Settings, Users, ShieldCheck, Key, Mail, MessageSquare, Save, Check, UserPlus,
@@ -774,6 +775,8 @@ export default function AdminDashboard() {
           title: editingEvent.title,
           slug: (editingEvent.slug || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-'),
           venue: editingEvent.venue,
+          audienceHeading: editingEvent.audienceHeading || null,
+          audienceDetails: editingEvent.audienceDetails || null,
           fee: newFee,
           feeOptions: updatedFeeOptions,
           date: editingEvent.date,
@@ -2353,6 +2356,7 @@ export default function AdminDashboard() {
                 </select>
               </label>
               <EventHtmlEditor value={editingEvent.landingHtml || ''} onChange={landingHtml => setEditingEvent(p => ({ ...p, landingHtml }))} />
+              <EventAudienceEditor value={editingEvent} onChange={changes => setEditingEvent(p => ({ ...p, ...changes }))} />
 
               {/* Dynamic form fields editor */}
               <div hidden={editingEvent.registrationEnabled === false} className="pt-3 border-t">
